@@ -1,0 +1,2598 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="厨房出菜手账" />
+  <meta name="theme-color" content="#F8F5F0" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>厨房出菜手账</title>
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --bg: #F8F5F0;
+      --surface: #FFFFFF;
+      --surface-soft: #F3EFE8;
+      --ink: #1F1D1A;
+      --ink-secondary: #5E5850;
+      --ink-muted: #948C82;
+      --border: rgba(31, 29, 26, 0.08);
+      --border-strong: rgba(31, 29, 26, 0.14);
+      --accent: #B85D3B;
+      --accent-hover: #9E4C2E;
+      --accent-soft: rgba(184, 93, 59, 0.09);
+      --sage: #4A6B5D;
+      --sage-soft: rgba(74, 107, 93, 0.10);
+      --shadow-card: 0 6px 24px rgba(31, 29, 26, 0.045), 0 1px 3px rgba(31, 29, 26, 0.03);
+      --shadow-float: 0 12px 32px rgba(31, 29, 26, 0.12), 0 2px 8px rgba(31, 29, 26, 0.06);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --font-serif: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", Georgia, serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* All inputs >= 16px to prevent iOS auto-zoom on focus */
+    input, textarea, select {
+      font-family: inherit;
+      color: inherit;
+      font-size: 16px;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      padding: 0;
+    }
+
+    /* iPhone Duo full-bleed fixed shell */
+    #app {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background-color: var(--bg);
+      padding-top: var(--safe-top);
+      padding-left: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+    }
+
+    @media (display-mode: standalone), (display-mode: fullscreen) {
+      html, body, #app {
+        height: 100vh;
+      }
+    }
+    html.is-standalone,
+    html.is-standalone body,
+    html.is-standalone #app {
+      height: 100vh;
+    }
+
+    /* Fixed Top Bar inside #app */
+    .topbar-wrap {
+      flex-shrink: 0;
+      padding: 12px 20px 10px;
+      background: rgba(248, 245, 240, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      position: relative;
+      z-index: 30;
+    }
+
+    .topbar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: relative;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .menu-picker-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px 4px 2px;
+      border-radius: 10px;
+      transition: background 0.18s ease;
+      max-width: 100%;
+      min-width: 0;
+      text-align: left;
+    }
+
+    .menu-picker-btn:hover {
+      background: rgba(31, 29, 26, 0.04);
+    }
+
+    .menu-title-text {
+      font-family: var(--font-serif);
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .menu-chevron {
+      width: 14px;
+      height: 14px;
+      color: var(--ink-muted);
+      flex-shrink: 0;
+    }
+
+    /* Manual Viewport Reset (1-click) & Force Cache Refresh (double-click) Version Button */
+    .version-btn {
+      flex-shrink: 0;
+      font-size: 11px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-muted);
+      background: rgba(31, 29, 26, 0.045);
+      padding: 2px 7px;
+      border-radius: 999px;
+      line-height: 1.5;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .version-btn:hover {
+      background: rgba(31, 29, 26, 0.09);
+      color: var(--ink-secondary);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .target-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      font-variant-numeric: tabular-nums;
+      transition: border-color 0.18s ease, color 0.18s ease;
+    }
+
+    .target-pill:hover {
+      border-color: var(--border-strong);
+      color: var(--ink);
+    }
+
+    .target-pill .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .ghost-btn {
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      color: var(--ink-secondary);
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .ghost-btn:hover {
+      background: rgba(31, 29, 26, 0.05);
+      color: var(--ink);
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-secondary);
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(31, 29, 26, 0.05);
+      color: var(--ink);
+    }
+
+    .menu-meta {
+      margin-top: 6px;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px 12px;
+    }
+
+    .menu-meta-dishes {
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 78%;
+    }
+
+    /* Main Scroll Area */
+    .scroll-y {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+      padding: 18px 20px calc(44px + var(--safe-bottom));
+    }
+
+    /* Full-bleed Inner & Outer Screen Layout Grid (with anti-stretch iOS WebKit rules) */
+    .workspace-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-auto-rows: max-content;
+      align-content: start;
+      align-items: start;
+      gap: 20px;
+    }
+
+    .col-primary,
+    .col-secondary {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-auto-rows: max-content;
+      align-content: start;
+      align-items: start;
+      gap: 20px;
+      min-width: 0;
+    }
+
+    /* Inner Screen Landscape (951x669pt) & Wide Tablets: Full-Bleed 2-Column Cookbook Spread */
+    @media (min-width: 780px) {
+      .topbar-wrap {
+        padding: 12px 26px 10px;
+      }
+      .scroll-y {
+        padding: 20px 26px calc(36px + var(--safe-bottom));
+      }
+      .workspace-grid {
+        grid-template-columns: minmax(0, 1.22fr) minmax(0, 0.92fr);
+        gap: 24px;
+      }
+    }
+
+    /* Quiet Floating Active Timers Pill (safe-top aware) */
+    .active-timers-bar {
+      position: fixed;
+      top: calc(10px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 55;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      max-width: calc(100vw - 32px);
+      pointer-events: none;
+    }
+
+    .active-timers-bar:empty {
+      display: none;
+    }
+
+    .timer-chip {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(184, 93, 59, 0.28);
+      box-shadow: 0 8px 24px rgba(31, 29, 26, 0.12), 0 2px 6px rgba(184, 93, 59, 0.08);
+      font-size: 13.5px;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer-chip.done {
+      background: var(--accent);
+      color: #FFFFFF;
+      border-color: var(--accent);
+    }
+
+    .timer-chip.paused {
+      border-color: var(--border-strong);
+      color: var(--ink-secondary);
+    }
+
+    .timer-chip .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: softPulse 2s ease-in-out infinite;
+    }
+
+    .timer-chip.done .pulse-dot {
+      background: #FFFFFF;
+      animation: none;
+    }
+
+    .timer-chip.paused .pulse-dot {
+      background: var(--ink-muted);
+      animation: none;
+    }
+
+    @keyframes softPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    .timer-chip-time {
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .timer-chip-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: inherit;
+      opacity: 0.72;
+      transition: opacity 0.15s ease, background 0.15s ease;
+    }
+
+    .timer-chip-btn:hover {
+      opacity: 1;
+      background: rgba(31, 29, 26, 0.08);
+    }
+
+    /* Section Header */
+    .section-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding: 0 2px;
+    }
+
+    .section-label-title {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+    }
+
+    .section-label-meta {
+      font-size: 12px;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Stage 1: Night-Before Prep Card */
+    .prep-card {
+      align-self: start;
+      height: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-card);
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .prep-card.all-done {
+      background: rgba(74, 107, 93, 0.06);
+      border-color: rgba(74, 107, 93, 0.18);
+      box-shadow: none;
+      padding: 13px 18px;
+    }
+
+    .prep-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .prep-header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .prep-badge {
+      flex-shrink: 0;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      color: var(--ink-secondary);
+      letter-spacing: 0.03em;
+    }
+
+    .prep-card.all-done .prep-badge {
+      background: var(--sage-soft);
+      color: var(--sage);
+    }
+
+    .prep-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .prep-card.all-done .prep-title {
+      color: var(--sage);
+      font-weight: 500;
+    }
+
+    .prep-toggle {
+      flex-shrink: 0;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .prep-list {
+      margin-top: 12px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .prep-list.collapsed {
+      display: none;
+    }
+
+    .prep-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 9px 6px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .prep-item:hover {
+      background: rgba(31, 29, 26, 0.025);
+    }
+
+    .check-circle {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border-strong);
+      flex-shrink: 0;
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.18s ease;
+      background: var(--surface);
+    }
+
+    .prep-item.checked .check-circle {
+      background: var(--sage);
+      border-color: var(--sage);
+      color: #FFFFFF;
+    }
+
+    .prep-item-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .prep-item-top {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+    }
+
+    .prep-item-title {
+      font-size: 14.5px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .prep-item.checked .prep-item-title {
+      color: var(--ink-muted);
+      text-decoration: line-through;
+    }
+
+    .prep-item-dish {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .prep-item-detail {
+      margin-top: 3px;
+      font-size: 13px;
+      color: var(--ink-secondary);
+      line-height: 1.55;
+    }
+
+    .prep-item.checked .prep-item-detail {
+      color: var(--ink-muted);
+      opacity: 0.7;
+    }
+
+    /* Stage 2: Hero Focus Card ("当前这一步") */
+    .hero-card {
+      align-self: start;
+      height: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 24px 24px 22px;
+      box-shadow: var(--shadow-card);
+      position: relative;
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .hero-step-index {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+    }
+
+    .hero-time-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hero-clock {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .hero-dish-tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      background: var(--surface-soft);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .hero-title {
+      font-family: var(--font-serif);
+      font-size: 24px;
+      line-height: 1.35;
+      font-weight: 600;
+      color: var(--ink);
+      margin: 0 0 14px;
+      letter-spacing: 0.01em;
+    }
+
+    .hero-desc {
+      font-size: 15.5px;
+      line-height: 1.82;
+      color: var(--ink-secondary);
+      margin: 0 0 22px;
+    }
+
+    .hero-desc p {
+      margin: 0 0 10px;
+    }
+
+    .hero-desc p:last-child {
+      margin-bottom: 0;
+    }
+
+    .hero-desc strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    /* AnyList-style Inline Clickable Highlighted Timer */
+    .inline-timer {
+      display: inline-flex;
+      align-items: baseline;
+      padding: 0 6px;
+      margin: 0 1px;
+      border-radius: 6px;
+      background: rgba(184, 93, 59, 0.11);
+      color: #9E4728;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.5;
+      border-bottom: 1px dashed rgba(184, 93, 59, 0.35);
+      transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease;
+    }
+
+    .inline-timer:hover {
+      background: rgba(184, 93, 59, 0.19);
+      color: #873A1E;
+    }
+
+    .inline-timer:active {
+      transform: scale(0.97);
+    }
+
+    .inline-timer.active-running {
+      background: var(--accent);
+      color: #FFFFFF;
+      border-bottom-color: transparent;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .primary-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 500;
+      padding: 12px 22px;
+      border-radius: 999px;
+      transition: background 0.18s ease, transform 0.12s ease;
+    }
+
+    .primary-btn:hover {
+      background: var(--accent-hover);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.985);
+    }
+
+    .subtle-link {
+      font-size: 13px;
+      color: var(--ink-muted);
+      padding: 6px 8px;
+      border-radius: 8px;
+      transition: color 0.15s ease, background 0.15s ease;
+    }
+
+    .subtle-link:hover {
+      color: var(--ink);
+      background: rgba(31, 29, 26, 0.04);
+    }
+
+    /* All Finished Card */
+    .finished-card {
+      align-self: start;
+      height: auto;
+      background: var(--surface);
+      border: 1px solid rgba(74, 107, 93, 0.22);
+      border-radius: 22px;
+      padding: 32px 24px;
+      text-align: center;
+      box-shadow: var(--shadow-card);
+    }
+
+    .finished-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--sage-soft);
+      color: var(--sage);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+
+    .finished-title {
+      font-family: var(--font-serif);
+      font-size: 23px;
+      font-weight: 600;
+      margin: 0 0 8px;
+      color: var(--ink);
+    }
+
+    .finished-sub {
+      font-size: 14.5px;
+      color: var(--ink-secondary);
+      margin: 0 0 20px;
+    }
+
+    /* Upcoming Steps List */
+    .timeline-block {
+      align-self: start;
+      height: auto;
+    }
+
+    .step-list {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .step-row {
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .step-row:last-child {
+      border-bottom: none;
+    }
+
+    .step-row-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      cursor: pointer;
+    }
+
+    .step-row-time {
+      width: 44px;
+      flex-shrink: 0;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      font-variant-numeric: tabular-nums;
+      padding-top: 2px;
+    }
+
+    .step-row-main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .step-row-title {
+      font-size: 14.5px;
+      font-weight: 500;
+      color: var(--ink);
+      line-height: 1.45;
+    }
+
+    .step-row-meta {
+      margin-top: 3px;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .step-row-expand {
+      margin-top: 12px;
+      margin-left: 58px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      font-size: 14px;
+      line-height: 1.75;
+      color: var(--ink-secondary);
+    }
+
+    .step-row-expand p {
+      margin: 0 0 8px;
+    }
+
+    .step-row-expand p:last-child {
+      margin-bottom: 0;
+    }
+
+    .step-row-expand-actions {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .jump-btn {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--accent);
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+    }
+
+    .jump-btn:hover {
+      background: rgba(184, 93, 59, 0.16);
+    }
+
+    /* Completed Steps Drawer */
+    .completed-drawer {
+      align-self: start;
+      height: auto;
+    }
+
+    .completed-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      background: rgba(31, 29, 26, 0.035);
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .completed-toggle:hover {
+      background: rgba(31, 29, 26, 0.06);
+      color: var(--ink-secondary);
+    }
+
+    .completed-list {
+      margin-top: 8px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .completed-list.collapsed {
+      display: none;
+    }
+
+    .completed-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 15px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13.5px;
+      color: var(--ink-muted);
+    }
+
+    .completed-row:last-child {
+      border-bottom: none;
+    }
+
+    .completed-row-title {
+      flex: 1;
+      text-decoration: line-through;
+    }
+
+    .undo-btn {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    .undo-btn:hover {
+      background: rgba(31, 29, 26, 0.06);
+      color: var(--ink);
+    }
+
+    /* Popovers */
+    .popover {
+      position: absolute;
+      top: 44px;
+      right: 0;
+      width: 248px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-float);
+      padding: 8px;
+      z-index: 45;
+      display: none;
+    }
+
+    .popover.open {
+      display: block;
+    }
+
+    .popover.left {
+      left: 0;
+      right: auto;
+      width: 280px;
+    }
+
+    .popover-title {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      letter-spacing: 0.05em;
+      padding: 6px 10px 4px;
+    }
+
+    .popover-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      color: var(--ink);
+      text-align: left;
+      transition: background 0.14s ease;
+    }
+
+    .popover-item:hover {
+      background: var(--surface-soft);
+    }
+
+    .popover-item.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .popover-item.danger {
+      color: #B43C2F;
+    }
+
+    .popover-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 6px 4px;
+    }
+
+    .time-popover-body {
+      padding: 10px;
+    }
+
+    .time-input-row {
+      margin-bottom: 10px;
+    }
+
+    .time-input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      font-size: 16px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+    }
+
+    .time-nudge-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .nudge-btn {
+      padding: 6px 0;
+      border-radius: 8px;
+      background: var(--surface-soft);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .nudge-btn:hover {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .switch-pill {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .switch-pill.on {
+      color: var(--sage);
+      font-weight: 600;
+    }
+
+    /* Modal (safe-top & safe-bottom aware) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(31, 29, 26, 0.34);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: calc(16px + var(--safe-top)) 16px calc(16px + var(--safe-bottom));
+      z-index: 65;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 540px;
+      max-height: 84vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: var(--shadow-float);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      font-family: var(--font-serif);
+      font-size: 19px;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .modal-desc {
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+      margin: 0 0 12px;
+      line-height: 1.6;
+    }
+
+    .import-textarea {
+      width: 100%;
+      min-height: 200px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      font-size: 16px;
+      line-height: 1.55;
+      resize: vertical;
+      outline: none;
+    }
+
+    .import-textarea:focus {
+      border-color: var(--accent);
+      background: var(--surface);
+    }
+
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .modal-error {
+      margin-top: 8px;
+      font-size: 13px;
+      color: #B43C2F;
+      display: none;
+    }
+
+    .modal-error.show {
+      display: block;
+    }
+
+    /* Subtle Toast (safe-bottom aware) */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(20px + var(--safe-bottom));
+      transform: translateX(-50%) translateY(16px);
+      background: var(--ink);
+      color: #FAF8F4;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      box-shadow: var(--shadow-float);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 80;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Outer Screen Compact Portrait (466x678pt) */
+    @media (max-width: 520px) {
+      .topbar-wrap {
+        padding: 10px 14px 8px;
+      }
+      .scroll-y {
+        padding: 14px 14px calc(36px + var(--safe-bottom));
+      }
+      .menu-title-text {
+        font-size: 17px;
+      }
+      .hero-card {
+        padding: 20px 18px 18px;
+      }
+      .hero-title {
+        font-size: 21px;
+      }
+      .hero-actions {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .primary-btn {
+        width: 100%;
+      }
+      .step-row-expand {
+        margin-left: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Top Bar -->
+    <header class="topbar-wrap">
+      <div class="topbar">
+        <div class="topbar-left">
+          <button class="menu-picker-btn" id="menuPickerBtn" type="button" aria-label="切换菜单">
+            <span class="menu-title-text" id="menuTitle">四菜早午餐脚本</span>
+            <svg class="menu-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 6l4 4 4-4"/>
+            </svg>
+          </button>
+          <button class="version-btn" id="versionBtn" type="button" title="单击归位界面 · 双击强制更新缓存">v1.0</button>
+        </div>
+
+        <div class="topbar-actions">
+          <button class="target-pill" id="targetTimeBtn" type="button" title="调整目标出锅时间">
+            <span class="dot"></span>
+            <span id="targetTimeLabel">10:00 出锅</span>
+          </button>
+          <button class="ghost-btn" id="openImportBtn" type="button">导入</button>
+          <button class="icon-btn" id="moreMenuBtn" type="button" aria-label="更多设置">
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
+              <circle cx="4.5" cy="10" r="1.5"/>
+              <circle cx="10" cy="10" r="1.5"/>
+              <circle cx="15.5" cy="10" r="1.5"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Menu Switcher Popover -->
+        <div class="popover left" id="menuPopover">
+          <div class="popover-title">已存菜单</div>
+          <div id="menuListContainer"></div>
+        </div>
+
+        <!-- Target Time Popover -->
+        <div class="popover" id="timePopover">
+          <div class="popover-title">目标出锅时间</div>
+          <div class="time-popover-body">
+            <div class="time-input-row">
+              <input type="time" class="time-input" id="targetTimeInput" value="10:00" />
+            </div>
+            <div class="time-nudge-row">
+              <button class="nudge-btn" type="button" data-nudge="-30">-30分</button>
+              <button class="nudge-btn" type="button" data-nudge="-15">-15分</button>
+              <button class="nudge-btn" type="button" data-nudge="15">+15分</button>
+              <button class="nudge-btn" type="button" data-nudge="30">+30分</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- More Settings Popover -->
+        <div class="popover" id="morePopover">
+          <button class="popover-item" id="wakeLockToggle" type="button">
+            <span>屏幕常亮</span>
+            <span class="switch-pill" id="wakeLockState">关</span>
+          </button>
+          <button class="popover-item" id="voiceToggle" type="button">
+            <span>到点轻声播报</span>
+            <span class="switch-pill on" id="voiceState">开</span>
+          </button>
+          <div class="popover-divider"></div>
+          <button class="popover-item" id="copyScriptBtn" type="button">
+            <span>复制当前菜单文本</span>
+          </button>
+          <button class="popover-item" id="resetProgressBtn" type="button">
+            <span>重置当前进度</span>
+          </button>
+          <button class="popover-item danger" id="deleteMenuBtn" type="button">
+            <span>删除此菜单</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="menu-meta" id="menuMeta"></div>
+    </header>
+
+    <!-- Scrollable Cookbook Workspace -->
+    <main class="scroll-y" id="scrollContainer">
+      <div class="workspace-grid">
+        <div class="col-primary">
+          <section id="prepSection"></section>
+          <section id="heroSection"></section>
+        </div>
+        <div class="col-secondary">
+          <section class="timeline-block" id="upcomingSection"></section>
+          <section class="completed-drawer" id="completedSection"></section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Quiet Floating Active Background Timers -->
+  <div class="active-timers-bar" id="activeTimersBar"></div>
+
+  <!-- Import Modal -->
+  <div class="modal-backdrop" id="importModal">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+      <div class="modal-header">
+        <h2 class="modal-title" id="importModalTitle">导入新菜单</h2>
+        <button class="icon-btn" id="closeImportBtn" type="button" aria-label="关闭">
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M5 5l10 10M15 5L5 15"/>
+          </svg>
+        </button>
+      </div>
+      <p class="modal-desc">
+        直接粘贴排好的菜单文本（或 JSON），会自动拆分成「提前准备」与「当天按部就班」两个阶段，正文里的时长自动高亮可点击计时。
+      </p>
+      <textarea class="import-textarea" id="importTextarea" placeholder="标题：周日午饭&#10;菜品：红烧肉 · 清炒时蔬&#10;目标：12:30&#10;&#10;## 提前准备&#10;- 红烧肉 | 提前一晚焯水冷藏 | 五花肉切块冷水下锅焯透控干，装盒放冰箱。&#10;&#10;## 当天步骤&#10;- 11:20 | 15分钟 | 红烧肉 | 炒糖色并下锅炖煮 | 小火炒出枣红糖色翻炒上色，加热水焖煮 50 分钟。"></textarea>
+      <div class="modal-error" id="importError"></div>
+      <div class="modal-footer">
+        <button class="subtle-link" id="fillSampleBtn" type="button">填入格式示例</button>
+        <button class="primary-btn" id="confirmImportBtn" type="button">导入并打开</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subtle Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      const APP_VERSION = 'v1.0';
+      const STORAGE_KEY = 'kitchen_playbook_v3';
+
+      /* =========================================================
+       * 1. iPhone Duo Standalone Mode & Viewport Self-Healing
+       * ========================================================= */
+      function detectStandalone() {
+        const isStandalone =
+          (window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches)) ||
+          window.navigator.standalone === true;
+        if (isStandalone) {
+          document.documentElement.classList.add('is-standalone');
+        }
+      }
+      detectStandalone();
+
+      const maxHeightByWidth = {};
+      function getCurrentViewportHeight() {
+        const vh = window.visualViewport ? Math.round(window.visualViewport.height) : window.innerHeight;
+        return Math.max(window.innerHeight, vh);
+      }
+
+      function reflowAppShell() {
+        const appEl = document.getElementById('app');
+        const scrollEl = document.getElementById('scrollContainer');
+        if (!appEl) return;
+        const savedTop = scrollEl ? scrollEl.scrollTop : 0;
+        appEl.style.display = 'none';
+        void appEl.offsetHeight;
+        appEl.style.display = '';
+        if (scrollEl) scrollEl.scrollTop = savedTop;
+      }
+
+      function checkAndHealViewport() {
+        const w = Math.round(window.innerWidth);
+        const h = getCurrentViewportHeight();
+        if (!maxHeightByWidth[w] || h > maxHeightByWidth[w]) {
+          maxHeightByWidth[w] = h;
+        }
+        const gap = maxHeightByWidth[w] - h;
+        const offsetTop = window.visualViewport ? Math.abs(window.visualViewport.offsetTop) : 0;
+        if ((gap > 4 && gap < 240) || offsetTop > 2) {
+          reflowAppShell();
+        }
+      }
+
+      window.addEventListener('resize', checkAndHealViewport, { passive: true });
+      window.addEventListener('orientationchange', () => setTimeout(checkAndHealViewport, 180), { passive: true });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', checkAndHealViewport, { passive: true });
+      }
+
+      /* =========================================================
+       * 2. PWA Service Worker Registration & Auto Hot-Update
+       * ========================================================= */
+      let swRegistration = null;
+      let swReloading = false;
+
+      if ('serviceWorker' in navigator) {
+        const hadController = Boolean(navigator.serviceWorker.controller);
+
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (!hadController || swReloading) return;
+          swReloading = true;
+          window.location.reload();
+        });
+
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+            .then(reg => {
+              swRegistration = reg;
+              reg.update().catch(() => {});
+            })
+            .catch(() => {});
+        });
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            checkAndHealViewport();
+            if (swRegistration) {
+              swRegistration.update().catch(() => {});
+            }
+          }
+        });
+      }
+
+      /* =========================================================
+       * 3. Default Playbook Data
+       * ========================================================= */
+      const DEFAULT_MENUS = [
+        {
+          id: 'default-dec31-four-dish',
+          title: '四菜早午餐脚本',
+          dishes: '蔓越莓黑芝麻贝果 · 现做炝合愣子 · 山西胡芹豆豆 · 麻婆豆腐',
+          targetTime: '10:00',
+          prep: [
+            {
+              id: 'p0',
+              dish: '山西特色胡芹豆豆',
+              title: '提前一晚清水泡发黄豆',
+              detail: '黄豆淘洗干净，加足量清水提前一晚浸泡至完全泡发饱满（至少 8 小时），次日早上沥干即可上锅蒸。',
+              done: false
+            },
+            {
+              id: 'p1',
+              dish: '山西特色胡芹豆豆',
+              title: '胡芹洗净并彻底控干水分',
+              detail: '提前洗好甩干或晾干表面水分，装保鲜袋放冰箱冷藏，第二天早上直接切段，省去手忙脚乱控水。',
+              done: false
+            },
+            {
+              id: 'p2',
+              dish: '麻婆豆腐',
+              title: '绞碎豆瓣豆豉，现焙花椒面',
+              detail: '郫县豆瓣酱与豆豉提前用拉蒜器绞碎；花椒粒干锅小火焙香捣成花椒面密封；若用冷冻肉末，记得提前一晚转冷藏解冻。',
+              done: false
+            },
+            {
+              id: 'p3',
+              dish: '蔓越莓黑芝麻贝果',
+              title: '冷藏冰水并备好贝果干料',
+              detail: '提前冷藏 180g 冰水与少量出炉刷面用的冰牛奶，称好 320g 高筋粉，切碎 40g 蔓越莓干，顺手剪好 6 张油纸。',
+              done: false
+            }
+          ],
+          steps: [
+            {
+              id: 's1',
+              offsetMin: -170,
+              durationMin: 8,
+              dish: '现做合愣子',
+              title: '土豆打泥挤汁，静置沉淀淀粉',
+              detail: '土豆去皮切块，加少量清水用机器打成细腻土豆糊，倒进纱布袋用力挤干土豆渣。\n挤出的土豆水静置沉淀 30 分钟，让盆底沉淀出白淀粉。',
+              timerLabel: '土豆水沉淀'
+            },
+            {
+              id: 's2',
+              offsetMin: -162,
+              durationMin: 20,
+              dish: '蔓越莓黑芝麻贝果（6个）',
+              title: '揉主面团加料，分 6 份冷藏松弛',
+              detail: '320g 高筋粉、180g 冰水、8g 糖、3g 低糖干酵母、5g 盐用和面机揉至光滑出薄膜；加入 10g 熟黑芝麻和 40g 蔓越莓干碎低速揉匀。\n均分 6 份滚圆，进冰箱冷藏松弛 30 分钟。',
+              timerLabel: '贝果冷藏松弛'
+            },
+            {
+              id: 's3',
+              offsetMin: -142,
+              durationMin: 10,
+              dish: '炝合愣子 · 胡芹豆豆',
+              title: '热水泡花椒大料水，切好胡芹',
+              detail: '用热水泡上一碗花椒大料水备用；取出提前洗净控干的胡芹切成段（若前一晚未洗，趁现在洗净控干）。',
+              timerLabel: ''
+            },
+            {
+              id: 's4',
+              offsetMin: -132,
+              durationMin: 25,
+              dish: '现做合愣子 · 顺手切配',
+              title: '挤合愣子上锅蒸，趁蒸锅切齐配菜',
+              detail: '轻倒沉淀盆上层清液，用盆底白淀粉拌土豆渣与盐（偏湿补少量淀粉），虎口挤丸子排在湿笼布上，水开上锅蒸 15 分钟。\n**趁蒸的空档**，顺手切齐麻婆豆腐与炝合愣子要用的葱姜蒜、青红线椒、香菜，以及 500g 嫩豆腐（不焯水）。',
+              timerLabel: '蒸合愣子'
+            },
+            {
+              id: 's5',
+              offsetMin: -107,
+              durationMin: 15,
+              dish: '合愣子 · 贝果',
+              title: '合愣子出锅晾凉，贝果整形入发酵',
+              detail: '蒸好的合愣子出锅摊开晾着备用；取出松弛好的贝果面团，擀开卷成长条、接口捏紧垫油纸，放 35°C 环境发酵 30 分钟。',
+              timerLabel: '贝果发酵'
+            },
+            {
+              id: 's6',
+              offsetMin: -92,
+              durationMin: 30,
+              dish: '山西特色胡芹豆豆 · 预热',
+              title: '趁蒸锅余热做胡芹豆豆，提前预热烤箱',
+              detail: '趁蒸锅尚有余热，蒸熟并做好山西特色胡芹豆豆。\n约 20 分钟后（08:48 左右）提前预热烤箱上下火 **195°C**，同时烧一锅煮贝果的清水。',
+              timerLabel: '胡芹豆豆 · 预热'
+            },
+            {
+              id: 's7',
+              offsetMin: -62,
+              durationMin: 30,
+              dish: '蔓越莓黑芝麻贝果',
+              title: '微沸水煮贝果，195°C 烤 25 分钟',
+              detail: '水微沸不翻滚时下贝果，每面煮 20 秒捞出沥干；立刻送入烤箱上下火 195°C 烘烤 25 分钟。\n出炉趁热在表面刷一层冰牛奶，放晾网上自然降温。',
+              timerLabel: '贝果烘烤'
+            },
+            {
+              id: 's8',
+              offsetMin: -32,
+              durationMin: 22,
+              dish: '麻婆豆腐 · 炝合愣子',
+              title: '先炒麻婆豆腐，刷锅快炒炝合愣子收工',
+              detail: '**麻婆豆腐（约 15 分钟）**：肉末炒散加老抽上色盛出 → 冷锅底油小火炒绞碎豆瓣豆豉与细辣椒面 → 加水齐平豆腐、调味煮开，下嫩豆腐敞盖煮 5 分钟（只晃锅不铲）→ 土豆淀粉少量多次勾芡至水油分离 → 装碗撒现焙花椒面和葱花。\n**炝合愣子（约 5 分钟）**：刷锅爆香葱蒜干辣椒 → 小火炒辣椒面 → 沿锅边烹陈醋炝锅 → 倒入花椒大料水与合愣子调味勾芡 → 拌入青红线椒、蒜末、香菜并撒芝麻，全部热腾腾上桌。',
+              timerLabel: '收尾炒菜'
+            }
+          ],
+          completedStepIds: [],
+          activeStepId: 's1'
+        },
+        {
+          id: 'sample-weekend-bagel',
+          title: '隔夜冷发种子贝果（示例）',
+          dishes: '鲁邦种/波兰种种子贝果（6个）',
+          targetTime: '09:30',
+          prep: [
+            {
+              id: 'wp1',
+              dish: '种子贝果',
+              title: '前一晚揉面整形并 3°C 冷藏过夜',
+              detail: '出缸面温控制在 24°C 以内，冷藏松弛 15 分钟后整形，24°C 放 15 分钟，转入 3°C 冰箱冷藏发酵 8–12 小时。',
+              done: false
+            }
+          ],
+          steps: [
+            {
+              id: 'ws1',
+              offsetMin: -50,
+              durationMin: 20,
+              dish: '种子贝果',
+              title: '取出回温，预热烤箱与煮贝果水',
+              detail: '从冰箱取出贝果常温回温 20 分钟；同时预热烤箱上火 230°C / 下火 185°C，准备清水煮锅。',
+              timerLabel: '贝果回温'
+            },
+            {
+              id: 'ws2',
+              offsetMin: -30,
+              durationMin: 22,
+              dish: '种子贝果',
+              title: '清水两面各煮 20 秒，入炉烤 16 分钟',
+              detail: '微沸清水两面各煮 20 秒捞出沥干，入炉喷 3 秒蒸汽，230/185°C 烘烤 16 分钟；出炉趁热刷冰牛奶。',
+              timerLabel: '种子贝果烘烤'
+            }
+          ],
+          completedStepIds: [],
+          activeStepId: 'ws1'
+        }
+      ];
+
+      let state = {
+        menus: [],
+        currentMenuId: '',
+        voiceEnabled: true,
+        prepExpanded: true,
+        completedExpanded: false,
+        expandedUpcomingIds: {}
+      };
+
+      let activeTimers = [];
+      let wakeLockSentinel = null;
+      let audioCtx = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.menus) && parsed.menus.length > 0) {
+              state.menus = parsed.menus;
+              state.currentMenuId = parsed.currentMenuId || parsed.menus[0].id;
+              state.voiceEnabled = parsed.voiceEnabled !== false;
+              return;
+            }
+          }
+        } catch (e) {}
+        state.menus = JSON.parse(JSON.stringify(DEFAULT_MENUS));
+        state.currentMenuId = state.menus[0].id;
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            menus: state.menus,
+            currentMenuId: state.currentMenuId,
+            voiceEnabled: state.voiceEnabled
+          }));
+        } catch (e) {}
+      }
+
+      function getCurrentMenu() {
+        return state.menus.find(m => m.id === state.currentMenuId) || state.menus[0];
+      }
+
+      function timeStrToMinutes(str) {
+        const parts = String(str || '10:00').split(':');
+        const h = parseInt(parts[0], 10);
+        const m = parseInt(parts[1], 10);
+        if (isNaN(h) || isNaN(m)) return 600;
+        return h * 60 + m;
+      }
+
+      function minutesToTimeStr(totalMin) {
+        const normalized = ((totalMin % 1440) + 1440) % 1440;
+        const h = Math.floor(normalized / 60);
+        const m = normalized % 60;
+        return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+      }
+
+      function getStepClock(menu, step) {
+        const targetMin = timeStrToMinutes(menu.targetTime);
+        return minutesToTimeStr(targetMin + (step.offsetMin || 0));
+      }
+
+      function formatCountdown(sec) {
+        const clamped = Math.max(0, Math.ceil(sec));
+        const m = Math.floor(clamped / 60);
+        const s = clamped % 60;
+        return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderRichText(text, stepContext) {
+        const lines = String(text || '').split('\n').filter(l => l.trim().length > 0);
+        const stepId = stepContext ? stepContext.id : 'step';
+        const stepDish = stepContext ? (stepContext.timerLabel || stepContext.dish || stepContext.title) : '倒计时';
+        let matchIdx = 0;
+
+        return lines.map(line => {
+          let htmlLine = escapeHtml(line).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+          htmlLine = htmlLine.replace(/(<strong>)?(\d+(?:\.\d+)?)\s*(小时|分钟|分|秒)(<\/strong>)?/g, (full, openS, numStr, unit) => {
+            const num = parseFloat(numStr);
+            if (!num || num <= 0) return full;
+            let seconds = 0;
+            if (unit === '小时') seconds = Math.round(num * 3600);
+            else if (unit === '分钟' || unit === '分') seconds = Math.round(num * 60);
+            else if (unit === '秒') seconds = Math.round(num);
+            if (seconds <= 0) return full;
+            const timerId = `${stepId}_t${matchIdx++}_${seconds}`;
+            const display = `${numStr} ${unit}`;
+            const running = activeTimers.find(t => t.id === timerId);
+            const label = `${stepDish} · ${display}`;
+            let btnText = display;
+            if (running) {
+              const rem = running.paused ? running.remainingSec : (running.endAt - Date.now()) / 1000;
+              btnText = rem <= 0 ? '已到点 ×' : `${formatCountdown(rem)} ×`;
+            }
+            return `<button type="button" class="inline-timer ${running ? 'active-running' : ''}" data-inline-timer-id="${escapeHtml(timerId)}" data-inline-timer-sec="${seconds}" data-inline-timer-display="${escapeHtml(display)}" data-inline-timer-label="${escapeHtml(label)}" title="${running ? '点击停止倒计时' : '点击开始 ' + escapeHtml(display) + ' 倒计时'}">${escapeHtml(btnText)}</button>`;
+          });
+          return `<p>${htmlLine}</p>`;
+        }).join('');
+      }
+
+      function playGentleChime() {
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          [523.25, 659.25, 783.99].forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.16);
+            gain.gain.setValueAtTime(0.0001, now + idx * 0.16);
+            gain.gain.exponentialRampToValueAtTime(0.14, now + idx * 0.16 + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.16 + 0.75);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.16);
+            osc.stop(now + idx * 0.16 + 0.8);
+          });
+        } catch (e) {}
+      }
+
+      function speakReminder(label) {
+        if (!state.voiceEnabled) return;
+        try {
+          if ('speechSynthesis' in window) {
+            const utter = new SpeechSynthesisUtterance(`${label}，时间到了`);
+            utter.lang = 'zh-CN';
+            utter.rate = 0.96;
+            window.speechSynthesis.speak(utter);
+          }
+        } catch (e) {}
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+      }
+
+      /* =========================================================
+       * 4. Inline & Floating Timer Controls
+       * ========================================================= */
+      function startInlineTimer(id, seconds, label) {
+        const existing = activeTimers.find(t => t.id === id);
+        if (existing) {
+          removeTimer(id);
+          showToast(`已停止倒计时：${label}`);
+          return;
+        }
+        activeTimers.push({
+          id,
+          label,
+          endAt: Date.now() + seconds * 1000,
+          totalSec: seconds,
+          remainingSec: seconds,
+          paused: false,
+          notified: false
+        });
+        renderActiveTimers();
+        updateInlineTimerBadges();
+        showToast(`已开始倒计时：${label}`);
+      }
+
+      function togglePauseTimer(id) {
+        const t = activeTimers.find(x => x.id === id);
+        if (!t || t.notified) return;
+        if (t.paused) {
+          t.endAt = Date.now() + t.remainingSec * 1000;
+          t.paused = false;
+        } else {
+          t.remainingSec = Math.max(0, (t.endAt - Date.now()) / 1000);
+          t.paused = true;
+        }
+        renderActiveTimers();
+        updateInlineTimerBadges();
+      }
+
+      function removeTimer(id) {
+        activeTimers = activeTimers.filter(t => t.id !== id);
+        renderActiveTimers();
+        updateInlineTimerBadges();
+      }
+
+      function bindInlineTimers(container) {
+        if (!container) return;
+        container.querySelectorAll('[data-inline-timer-id]').forEach(btn => {
+          btn.addEventListener('click', e => {
+            e.stopPropagation();
+            const id = btn.getAttribute('data-inline-timer-id');
+            const sec = parseInt(btn.getAttribute('data-inline-timer-sec'), 10);
+            const label = btn.getAttribute('data-inline-timer-label');
+            startInlineTimer(id, sec, label);
+          });
+        });
+      }
+
+      function updateInlineTimerBadges() {
+        const now = Date.now();
+        document.querySelectorAll('[data-inline-timer-id]').forEach(btn => {
+          const id = btn.getAttribute('data-inline-timer-id');
+          const origDisplay = btn.getAttribute('data-inline-timer-display') || '';
+          const running = activeTimers.find(t => t.id === id);
+          if (running) {
+            const rem = running.paused ? running.remainingSec : (running.endAt - now) / 1000;
+            btn.classList.add('active-running');
+            btn.textContent = rem <= 0 ? '已到点 ×' : `${formatCountdown(rem)} ×`;
+            btn.title = '点击停止倒计时';
+          } else {
+            btn.classList.remove('active-running');
+            btn.textContent = origDisplay;
+            btn.title = `点击开始 ${origDisplay} 倒计时`;
+          }
+        });
+      }
+
+      function tickTimers() {
+        if (activeTimers.length === 0) return;
+        const now = Date.now();
+        activeTimers.forEach(t => {
+          if (t.paused) return;
+          const remain = (t.endAt - now) / 1000;
+          if (remain <= 0 && !t.notified) {
+            t.notified = true;
+            playGentleChime();
+            speakReminder(t.label);
+            showToast(`时间到了：${t.label}`);
+          }
+        });
+        renderActiveTimers();
+        updateInlineTimerBadges();
+      }
+
+      function renderActiveTimers() {
+        const bar = document.getElementById('activeTimersBar');
+        if (activeTimers.length === 0) {
+          bar.innerHTML = '';
+          return;
+        }
+        const now = Date.now();
+        bar.innerHTML = activeTimers.map(t => {
+          const remain = t.paused ? t.remainingSec : (t.endAt - now) / 1000;
+          const isDone = remain <= 0;
+          return `
+            <div class="timer-chip ${isDone ? 'done' : ''} ${t.paused ? 'paused' : ''}">
+              <span class="pulse-dot"></span>
+              <span>${escapeHtml(t.label)}</span>
+              <span class="timer-chip-time">${isDone ? '已到点' : formatCountdown(remain)}</span>
+              ${!isDone ? `<button class="timer-chip-btn" type="button" data-pause-timer="${escapeHtml(t.id)}" aria-label="${t.paused ? '继续' : '暂停'}">${t.paused ? '▶' : '⏸'}</button>` : ''}
+              <button class="timer-chip-btn" type="button" data-close-timer="${escapeHtml(t.id)}" aria-label="关闭提醒">×</button>
+            </div>
+          `;
+        }).join('');
+
+        bar.querySelectorAll('[data-pause-timer]').forEach(btn => {
+          btn.addEventListener('click', () => togglePauseTimer(btn.getAttribute('data-pause-timer')));
+        });
+        bar.querySelectorAll('[data-close-timer]').forEach(btn => {
+          btn.addEventListener('click', () => removeTimer(btn.getAttribute('data-close-timer')));
+        });
+      }
+
+      /* =========================================================
+       * 5. Render UI
+       * ========================================================= */
+      function renderHeader() {
+        const menu = getCurrentMenu();
+        document.getElementById('menuTitle').textContent = menu.title;
+        document.getElementById('versionBtn').textContent = APP_VERSION;
+        document.getElementById('targetTimeLabel').textContent = `${menu.targetTime} 出锅`;
+        document.getElementById('targetTimeInput').value = menu.targetTime;
+
+        const metaEl = document.getElementById('menuMeta');
+        const totalSteps = menu.steps.length;
+        const doneCount = menu.completedStepIds.length;
+        metaEl.innerHTML = `
+          ${menu.dishes ? `<span class="menu-meta-dishes">${escapeHtml(menu.dishes)}</span>` : '<span></span>'}
+          <span>进度 ${doneCount} / ${totalSteps} 步</span>
+        `;
+
+        const listEl = document.getElementById('menuListContainer');
+        listEl.innerHTML = state.menus.map(m => `
+          <button class="popover-item ${m.id === menu.id ? 'active' : ''}" type="button" data-select-menu="${escapeHtml(m.id)}">
+            <span>${escapeHtml(m.title)}</span>
+            <span style="font-size:12px;opacity:0.65;font-variant-numeric:tabular-nums;">${escapeHtml(m.targetTime)}</span>
+          </button>
+        `).join('');
+
+        listEl.querySelectorAll('[data-select-menu]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.currentMenuId = btn.getAttribute('data-select-menu');
+            state.expandedUpcomingIds = {};
+            saveState();
+            closeAllPopovers();
+            renderAll();
+          });
+        });
+
+        const voiceEl = document.getElementById('voiceState');
+        voiceEl.textContent = state.voiceEnabled ? '开' : '关';
+        voiceEl.className = 'switch-pill' + (state.voiceEnabled ? ' on' : '');
+
+        const wakeEl = document.getElementById('wakeLockState');
+        const wakeOn = Boolean(wakeLockSentinel);
+        wakeEl.textContent = wakeOn ? '开' : '关';
+        wakeEl.className = 'switch-pill' + (wakeOn ? ' on' : '');
+
+        document.getElementById('deleteMenuBtn').style.display = state.menus.length > 1 ? 'flex' : 'none';
+      }
+
+      function renderPrep() {
+        const menu = getCurrentMenu();
+        const section = document.getElementById('prepSection');
+        if (!menu.prep || menu.prep.length === 0) {
+          section.innerHTML = '';
+          return;
+        }
+        const doneCount = menu.prep.filter(p => p.done).length;
+        const allDone = doneCount === menu.prep.length;
+        const isCollapsed = allDone && !state.prepExpanded;
+
+        section.innerHTML = `
+          <div class="prep-card ${allDone ? 'all-done' : ''}">
+            <div class="prep-header" id="prepHeaderToggle">
+              <div class="prep-header-left">
+                <span class="prep-badge">${allDone ? '已就绪' : '提前准备'}</span>
+                <span class="prep-title">
+                  ${allDone ? `提前准备已全部完成（${doneCount}/${menu.prep.length}）` : `前一晚 / 开工前备妥（${doneCount}/${menu.prep.length}）`}
+                </span>
+              </div>
+              <span class="prep-toggle">${isCollapsed ? '展开' : '收起'}</span>
+            </div>
+            <div class="prep-list ${isCollapsed ? 'collapsed' : ''}">
+              ${menu.prep.map(item => `
+                <div class="prep-item ${item.done ? 'checked' : ''}" data-prep-id="${escapeHtml(item.id)}">
+                  <div class="check-circle">
+                    ${item.done ? '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-6.5"/></svg>' : ''}
+                  </div>
+                  <div class="prep-item-body">
+                    <div class="prep-item-top">
+                      <span class="prep-item-title">${escapeHtml(item.title)}</span>
+                      ${item.dish ? `<span class="prep-item-dish">${escapeHtml(item.dish)}</span>` : ''}
+                    </div>
+                    ${item.detail ? `<div class="prep-item-detail">${escapeHtml(item.detail)}</div>` : ''}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+
+        document.getElementById('prepHeaderToggle').addEventListener('click', () => {
+          if (allDone) {
+            state.prepExpanded = !state.prepExpanded;
+            renderPrep();
+          } else {
+            const list = section.querySelector('.prep-list');
+            const toggle = section.querySelector('.prep-toggle');
+            const hidden = list.classList.toggle('collapsed');
+            toggle.textContent = hidden ? '展开' : '收起';
+          }
+        });
+
+        section.querySelectorAll('[data-prep-id]').forEach(el => {
+          el.addEventListener('click', () => {
+            const id = el.getAttribute('data-prep-id');
+            const item = menu.prep.find(p => p.id === id);
+            if (!item) return;
+            item.done = !item.done;
+            if (menu.prep.every(p => p.done)) {
+              state.prepExpanded = false;
+              showToast('提前准备已全部就绪');
+            }
+            saveState();
+            renderPrep();
+          });
+        });
+      }
+
+      function getOrderedStepGroups(menu) {
+        const completedSet = new Set(menu.completedStepIds || []);
+        const remaining = menu.steps.filter(s => !completedSet.has(s.id));
+        const completed = menu.steps.filter(s => completedSet.has(s.id));
+
+        let current = remaining.find(s => s.id === menu.activeStepId) || remaining[0] || null;
+        if (current) menu.activeStepId = current.id;
+        const upcoming = current ? remaining.filter(s => s.id !== current.id) : [];
+        return { current, upcoming, completed };
+      }
+
+      function renderHero() {
+        const menu = getCurrentMenu();
+        const section = document.getElementById('heroSection');
+        const { current, upcoming } = getOrderedStepGroups(menu);
+
+        if (!current) {
+          section.innerHTML = `
+            <div class="finished-card">
+              <div class="finished-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 13l4 4L19 7"/>
+                </svg>
+              </div>
+              <h2 class="finished-title">全部步骤已完成，趁热开饭</h2>
+              <p class="finished-sub">今天这顿「${escapeHtml(menu.title)}」已按部就班顺利收工。</p>
+              <button class="subtle-link" id="restartAfterFinishBtn" type="button">重新开始这一套菜单</button>
+            </div>
+          `;
+          document.getElementById('restartAfterFinishBtn').addEventListener('click', resetCurrentMenuProgress);
+          return;
+        }
+
+        const stepNum = menu.steps.findIndex(s => s.id === current.id) + 1;
+        const totalSteps = menu.steps.length;
+        const clock = getStepClock(menu, current);
+        const hasPrev = menu.completedStepIds.length > 0;
+        const isLast = upcoming.length === 0;
+
+        section.innerHTML = `
+          <div class="hero-card">
+            <div class="hero-top">
+              <div class="hero-step-index">现在做这一步 · ${stepNum} / ${totalSteps}</div>
+              <div class="hero-time-meta">
+                <span class="hero-clock">${clock}</span>
+                <span>·</span>
+                <span>约 ${current.durationMin || 10} 分钟</span>
+              </div>
+            </div>
+
+            ${current.dish ? `<div class="hero-dish-tag">${escapeHtml(current.dish)}</div>` : ''}
+            <h1 class="hero-title">${escapeHtml(current.title)}</h1>
+            <div class="hero-desc">${renderRichText(current.detail, current)}</div>
+
+            <div class="hero-actions">
+              <button class="primary-btn" id="completeStepBtn" type="button">
+                <span>${isLast ? '全部做好，收工开饭' : '做好了，下一步'}</span>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3.5 8h9M8.5 4l4 4-4 4"/>
+                </svg>
+              </button>
+              ${hasPrev ? `<button class="subtle-link" id="goBackBtn" type="button">回到上一步</button>` : ''}
+            </div>
+          </div>
+        `;
+
+        document.getElementById('completeStepBtn').addEventListener('click', () => {
+          if (!menu.completedStepIds.includes(current.id)) {
+            menu.completedStepIds.push(current.id);
+          }
+          const nextStep = menu.steps.find(s => !menu.completedStepIds.includes(s.id));
+          menu.activeStepId = nextStep ? nextStep.id : '';
+          saveState();
+          renderAll();
+        });
+
+        bindInlineTimers(section);
+
+        const backBtn = document.getElementById('goBackBtn');
+        if (backBtn) {
+          backBtn.addEventListener('click', () => {
+            const lastDoneId = menu.completedStepIds.pop();
+            if (lastDoneId) {
+              menu.activeStepId = lastDoneId;
+              saveState();
+              renderAll();
+            }
+          });
+        }
+      }
+
+      function renderUpcoming() {
+        const menu = getCurrentMenu();
+        const section = document.getElementById('upcomingSection');
+        const { upcoming } = getOrderedStepGroups(menu);
+
+        if (upcoming.length === 0) {
+          section.innerHTML = '';
+          return;
+        }
+
+        section.innerHTML = `
+          <div class="section-label">
+            <span class="section-label-title">接下来按序进行</span>
+            <span class="section-label-meta">剩余 ${upcoming.length} 步</span>
+          </div>
+          <div class="step-list">
+            ${upcoming.map(step => {
+              const isOpen = Boolean(state.expandedUpcomingIds[step.id]);
+              return `
+                <div class="step-row">
+                  <div class="step-row-head" data-toggle-step="${escapeHtml(step.id)}">
+                    <div class="step-row-time">${getStepClock(menu, step)}</div>
+                    <div class="step-row-main">
+                      <div class="step-row-title">${escapeHtml(step.title)}</div>
+                      <div class="step-row-meta">
+                        ${step.dish ? `<span>${escapeHtml(step.dish)}</span>` : ''}
+                        <span>约 ${step.durationMin || 10} 分钟</span>
+                      </div>
+                    </div>
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color:var(--ink-muted);margin-top:4px;transform:rotate(${isOpen ? 180 : 0}deg);transition:transform 0.18s ease;">
+                      <path d="M4 6l4 4 4-4"/>
+                    </svg>
+                  </div>
+                  ${isOpen ? `
+                    <div class="step-row-expand">
+                      ${renderRichText(step.detail, step)}
+                      <div class="step-row-expand-actions">
+                        <button class="jump-btn" type="button" data-jump-step="${escapeHtml(step.id)}">先做这一步</button>
+                      </div>
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+        section.querySelectorAll('[data-toggle-step]').forEach(el => {
+          el.addEventListener('click', () => {
+            const id = el.getAttribute('data-toggle-step');
+            state.expandedUpcomingIds[id] = !state.expandedUpcomingIds[id];
+            renderUpcoming();
+          });
+        });
+
+        bindInlineTimers(section);
+
+        section.querySelectorAll('[data-jump-step]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            menu.activeStepId = btn.getAttribute('data-jump-step');
+            saveState();
+            renderAll();
+            const scrollEl = document.getElementById('scrollContainer');
+            if (scrollEl) scrollEl.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        });
+      }
+
+      function renderCompleted() {
+        const menu = getCurrentMenu();
+        const section = document.getElementById('completedSection');
+        const { completed } = getOrderedStepGroups(menu);
+
+        if (completed.length === 0) {
+          section.innerHTML = '';
+          return;
+        }
+
+        section.innerHTML = `
+          <button class="completed-toggle" id="completedToggleBtn" type="button">
+            <span>已完成 ${completed.length} 步</span>
+            <span>${state.completedExpanded ? '收起' : '展开查看'}</span>
+          </button>
+          <div class="completed-list ${state.completedExpanded ? '' : 'collapsed'}">
+            ${completed.map(step => `
+              <div class="completed-row">
+                <span style="font-variant-numeric:tabular-nums;width:44px;">${getStepClock(menu, step)}</span>
+                <span class="completed-row-title">${escapeHtml(step.title)}</span>
+                <button class="undo-btn" type="button" data-undo-step="${escapeHtml(step.id)}">恢复</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+
+        document.getElementById('completedToggleBtn').addEventListener('click', () => {
+          state.completedExpanded = !state.completedExpanded;
+          renderCompleted();
+        });
+
+        section.querySelectorAll('[data-undo-step]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-undo-step');
+            menu.completedStepIds = menu.completedStepIds.filter(x => x !== id);
+            menu.activeStepId = id;
+            saveState();
+            renderAll();
+          });
+        });
+      }
+
+      function renderAll() {
+        renderHeader();
+        renderActiveTimers();
+        renderPrep();
+        renderHero();
+        renderUpcoming();
+        renderCompleted();
+      }
+
+      function resetCurrentMenuProgress() {
+        const menu = getCurrentMenu();
+        menu.prep.forEach(p => { p.done = false; });
+        menu.completedStepIds = [];
+        menu.activeStepId = menu.steps[0] ? menu.steps[0].id : '';
+        state.prepExpanded = true;
+        saveState();
+        closeAllPopovers();
+        renderAll();
+        showToast('已重置当前菜单进度');
+      }
+
+      /* =========================================================
+       * 6. Version Button: Single-Click Reset / Double-Click Force Cache Update
+       * ========================================================= */
+      let versionClickTimer = null;
+      document.getElementById('versionBtn').addEventListener('click', () => {
+        if (versionClickTimer) {
+          clearTimeout(versionClickTimer);
+          versionClickTimer = null;
+          // Double-click: clear Cache Storage ONLY (never touch localStorage/IndexedDB), update SW, reload
+          showToast('正在拉取最新版本…');
+          const clearCaches = ('caches' in window)
+            ? caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k)))).catch(() => {})
+            : Promise.resolve();
+          const updateSw = swRegistration
+            ? swRegistration.update().catch(() => {})
+            : Promise.resolve();
+          Promise.all([clearCaches, updateSw]).finally(() => {
+            window.location.reload();
+          });
+          return;
+        }
+        versionClickTimer = setTimeout(() => {
+          versionClickTimer = null;
+          // Single-click: manual iPhone Duo viewport reset
+          if (document.activeElement && typeof document.activeElement.blur === 'function') {
+            document.activeElement.blur();
+          }
+          Object.keys(maxHeightByWidth).forEach(k => delete maxHeightByWidth[k]);
+          reflowAppShell();
+          showToast('界面已归位');
+        }, 280);
+      });
+
+      /* =========================================================
+       * 7. Popovers & Settings
+       * ========================================================= */
+      const popovers = ['menuPopover', 'timePopover', 'morePopover'];
+      function closeAllPopovers() {
+        popovers.forEach(id => document.getElementById(id).classList.remove('open'));
+      }
+
+      function togglePopover(id) {
+        const el = document.getElementById(id);
+        const wasOpen = el.classList.contains('open');
+        closeAllPopovers();
+        if (!wasOpen) el.classList.add('open');
+      }
+
+      document.getElementById('menuPickerBtn').addEventListener('click', e => {
+        e.stopPropagation();
+        togglePopover('menuPopover');
+      });
+
+      document.getElementById('targetTimeBtn').addEventListener('click', e => {
+        e.stopPropagation();
+        togglePopover('timePopover');
+      });
+
+      document.getElementById('moreMenuBtn').addEventListener('click', e => {
+        e.stopPropagation();
+        togglePopover('morePopover');
+      });
+
+      document.addEventListener('click', e => {
+        if (!e.target.closest('.popover') && !e.target.closest('.topbar')) {
+          closeAllPopovers();
+        }
+      });
+
+      document.getElementById('targetTimeInput').addEventListener('change', e => {
+        const val = e.target.value;
+        if (!val) return;
+        const menu = getCurrentMenu();
+        menu.targetTime = val;
+        saveState();
+        renderAll();
+      });
+
+      document.querySelectorAll('[data-nudge]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const delta = parseInt(btn.getAttribute('data-nudge'), 10);
+          const menu = getCurrentMenu();
+          menu.targetTime = minutesToTimeStr(timeStrToMinutes(menu.targetTime) + delta);
+          saveState();
+          renderAll();
+        });
+      });
+
+      document.getElementById('voiceToggle').addEventListener('click', () => {
+        state.voiceEnabled = !state.voiceEnabled;
+        saveState();
+        renderHeader();
+        showToast(state.voiceEnabled ? '已开启到点轻声播报' : '已关闭语音播报');
+      });
+
+      document.getElementById('wakeLockToggle').addEventListener('click', async () => {
+        if (wakeLockSentinel) {
+          try { await wakeLockSentinel.release(); } catch (e) {}
+          wakeLockSentinel = null;
+          renderHeader();
+          showToast('已关闭屏幕常亮');
+          return;
+        }
+        if ('wakeLock' in navigator) {
+          try {
+            wakeLockSentinel = await navigator.wakeLock.request('screen');
+            wakeLockSentinel.addEventListener('release', () => {
+              wakeLockSentinel = null;
+              renderHeader();
+            });
+            renderHeader();
+            showToast('已开启屏幕常亮');
+          } catch (e) {
+            showToast('当前浏览器暂不支持屏幕常亮');
+          }
+        } else {
+          showToast('当前浏览器暂不支持屏幕常亮');
+        }
+      });
+
+      document.getElementById('resetProgressBtn').addEventListener('click', resetCurrentMenuProgress);
+
+      document.getElementById('deleteMenuBtn').addEventListener('click', () => {
+        if (state.menus.length <= 1) return;
+        const menu = getCurrentMenu();
+        state.menus = state.menus.filter(m => m.id !== menu.id);
+        state.currentMenuId = state.menus[0].id;
+        saveState();
+        closeAllPopovers();
+        renderAll();
+        showToast(`已删除「${menu.title}」`);
+      });
+
+      function serializeMenuToText(menu) {
+        const lines = [
+          `标题：${menu.title}`,
+          menu.dishes ? `菜品：${menu.dishes}` : '',
+          `目标：${menu.targetTime}`,
+          ''
+        ].filter(Boolean);
+
+        if (menu.prep && menu.prep.length > 0) {
+          lines.push('## 提前准备');
+          menu.prep.forEach(p => {
+            lines.push(`- ${p.dish || '备料'} | ${p.title} | ${p.detail || ''}`);
+          });
+          lines.push('');
+        }
+
+        lines.push('## 当天步骤');
+        menu.steps.forEach(s => {
+          const clock = getStepClock(menu, s);
+          const cleanDetail = (s.detail || '').replace(/\n+/g, ' ');
+          lines.push(`- ${clock} | ${s.durationMin || 10}分钟 | ${s.dish || ''} | ${s.title} | ${cleanDetail}`);
+        });
+
+        return lines.join('\n');
+      }
+
+      document.getElementById('copyScriptBtn').addEventListener('click', async () => {
+        const text = serializeMenuToText(getCurrentMenu());
+        closeAllPopovers();
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast('已复制当前菜单文本');
+        } catch (e) {
+          openImportModal(text);
+          showToast('已打开文本视图，可全选复制');
+        }
+      });
+
+      /* =========================================================
+       * 8. Import Parser & URL ?d= Auto-Import
+       * ========================================================= */
+      function parseImportedPlaybook(raw) {
+        const trimmed = (raw || '').trim();
+        if (!trimmed) throw new Error('请先粘贴菜单内容');
+
+        if (trimmed.startsWith('{')) {
+          const obj = JSON.parse(trimmed);
+          if (!Array.isArray(obj.steps) || obj.steps.length === 0) {
+            throw new Error('JSON 中缺少 steps 步骤列表');
+          }
+          const targetMin = timeStrToMinutes(obj.targetTime || '12:00');
+          const menu = {
+            id: 'menu-' + Date.now(),
+            title: obj.title || '新导入菜单',
+            dishes: obj.dishes || '',
+            targetTime: obj.targetTime || '12:00',
+            prep: (obj.prep || []).map((p, i) => ({
+              id: 'p' + Date.now() + '_' + i,
+              dish: p.dish || '',
+              title: p.title || String(p),
+              detail: p.detail || '',
+              done: false
+            })),
+            steps: obj.steps.map((s, i) => {
+              let offsetMin = typeof s.offsetMin === 'number' ? s.offsetMin : null;
+              if (offsetMin === null && s.time) offsetMin = timeStrToMinutes(s.time) - targetMin;
+              if (offsetMin === null) offsetMin = -60 + i * 15;
+              return {
+                id: 's' + Date.now() + '_' + i,
+                offsetMin,
+                durationMin: parseInt(s.durationMin, 10) || 10,
+                dish: s.dish || '',
+                title: s.title || `步骤 ${i + 1}`,
+                detail: s.detail || '',
+                timerLabel: s.timerLabel || s.dish || ''
+              };
+            }),
+            completedStepIds: [],
+            activeStepId: ''
+          };
+          menu.activeStepId = menu.steps[0].id;
+          return menu;
+        }
+
+        const lines = trimmed.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        let title = '新导入菜单';
+        let dishes = '';
+        let targetTime = '12:00';
+        let mode = 'steps';
+        const prep = [];
+        const rawSteps = [];
+
+        lines.forEach(line => {
+          if (/^(标题|名称)[：:]/.test(line)) {
+            title = line.replace(/^(标题|名称)[：:]/, '').trim() || title;
+            return;
+          }
+          if (/^(菜品|菜单)[：:]/.test(line)) {
+            dishes = line.replace(/^(菜品|菜单)[：:]/, '').trim();
+            return;
+          }
+          if (/^(目标|出锅|开饭)[：:]/.test(line)) {
+            const m = line.match(/(\d{1,2}:\d{2})/);
+            if (m) targetTime = m[1].padStart(5, '0');
+            return;
+          }
+          if (/^#*\s*(提前准备|前一晚|提前备料)/.test(line)) {
+            mode = 'prep';
+            return;
+          }
+          if (/^#*\s*(当天|按部就班|出菜步骤|当天步骤)/.test(line)) {
+            mode = 'steps';
+            return;
+          }
+
+          const clean = line.replace(/^[-*•\d.\s]+/, '').trim();
+          if (!clean) return;
+
+          if (mode === 'prep') {
+            const parts = clean.split('|').map(x => x.trim());
+            if (parts.length >= 3) prep.push({ dish: parts[0], title: parts[1], detail: parts.slice(2).join(' ') });
+            else if (parts.length === 2) prep.push({ dish: '', title: parts[0], detail: parts[1] });
+            else prep.push({ dish: '', title: parts[0], detail: '' });
+          } else {
+            if (clean.includes('|')) {
+              const parts = clean.split('|').map(x => x.trim());
+              const timeMatch = parts[0].match(/(\d{1,2}:\d{2})/);
+              const durMatch = (parts[1] || '').match(/(\d+)/);
+              const lastPart = parts[parts.length - 1] || '';
+              if (/^提醒[：:]/.test(lastPart)) parts.pop();
+              rawSteps.push({
+                time: timeMatch ? timeMatch[1].padStart(5, '0') : null,
+                durationMin: durMatch ? parseInt(durMatch[1], 10) : 10,
+                dish: parts[2] || '',
+                title: parts[3] || parts[2] || '执行步骤',
+                detail: parts.slice(4).join('\n') || parts[3] || '',
+                timerLabel: parts[2] || ''
+              });
+            } else {
+              const bracketMatch = clean.match(/^[【\[]?(\d{1,2}:\d{2})[】\]]?\s*(.+)$/);
+              if (bracketMatch) {
+                rawSteps.push({
+                  time: bracketMatch[1].padStart(5, '0'),
+                  durationMin: 15,
+                  dish: '',
+                  title: bracketMatch[2].slice(0, 22),
+                  detail: bracketMatch[2],
+                  timerLabel: ''
+                });
+              } else {
+                rawSteps.push({
+                  time: null,
+                  durationMin: 10,
+                  dish: '',
+                  title: clean.slice(0, 24),
+                  detail: clean,
+                  timerLabel: ''
+                });
+              }
+            }
+          }
+        });
+
+        if (rawSteps.length === 0) {
+          throw new Error('没有识别到「当天步骤」，请检查格式或点击左下角「填入格式示例」参考。');
+        }
+
+        const targetMin = timeStrToMinutes(targetTime);
+        const menu = {
+          id: 'menu-' + Date.now(),
+          title,
+          dishes,
+          targetTime,
+          prep: prep.map((p, i) => ({
+            id: 'p' + Date.now() + '_' + i,
+            dish: p.dish,
+            title: p.title,
+            detail: p.detail,
+            done: false
+          })),
+          steps: rawSteps.map((s, i) => ({
+            id: 's' + Date.now() + '_' + i,
+            offsetMin: s.time ? (timeStrToMinutes(s.time) - targetMin) : (-rawSteps.length * 15 + i * 15),
+            durationMin: s.durationMin,
+            dish: s.dish,
+            title: s.title,
+            detail: s.detail,
+            timerLabel: s.timerLabel
+          })),
+          completedStepIds: [],
+          activeStepId: ''
+        };
+        menu.activeStepId = menu.steps[0].id;
+        return menu;
+      }
+
+      const importModal = document.getElementById('importModal');
+      const importTextarea = document.getElementById('importTextarea');
+      const importError = document.getElementById('importError');
+
+      function openImportModal(prefill) {
+        closeAllPopovers();
+        importError.classList.remove('show');
+        importTextarea.value = typeof prefill === 'string' ? prefill : '';
+        importModal.classList.add('open');
+        setTimeout(() => importTextarea.focus(), 60);
+      }
+
+      function closeImportModal() {
+        importModal.classList.remove('open');
+      }
+
+      document.getElementById('openImportBtn').addEventListener('click', () => openImportModal(''));
+      document.getElementById('closeImportBtn').addEventListener('click', closeImportModal);
+      importModal.addEventListener('click', e => {
+        if (e.target === importModal) closeImportModal();
+      });
+
+      document.getElementById('fillSampleBtn').addEventListener('click', () => {
+        importTextarea.value = `标题：周末家庭晚餐
+菜品：红烧排骨 · 清炒西兰花 · 番茄蛋汤
+目标：18:30
+
+## 提前准备
+- 红烧排骨 | 排骨提前浸泡去血水 | 排骨冷水浸泡 1 小时，中间换一次水，沥干冷藏备用。
+
+## 当天步骤
+- 17:20 | 15分钟 | 红烧排骨 | 焯水炒糖色并下锅炖煮 | 排骨冷水下锅焯透，冰糖小火炒至枣红色，加开水与香料转小火焖煮 45 分钟。
+- 17:50 | 15分钟 | 西兰花 · 番茄蛋汤 | 洗切配菜并焯水西兰花 | 西兰花切小朵加少许盐油焯水 1 分钟捞出；番茄去皮切丁，鸡蛋打散备用。
+- 18:10 | 15分钟 | 三道菜收尾 | 排骨收汁，快炒西兰花并煮蛋汤 | 排骨开大火收浓汤汁出锅；快炒蒜蓉西兰花；最后 5 分钟煮好番茄蛋汤，热腾腾上桌。`;
+        importError.classList.remove('show');
+      });
+
+      document.getElementById('confirmImportBtn').addEventListener('click', () => {
+        try {
+          const newMenu = parseImportedPlaybook(importTextarea.value);
+          state.menus.unshift(newMenu);
+          state.currentMenuId = newMenu.id;
+          state.prepExpanded = true;
+          state.expandedUpcomingIds = {};
+          saveState();
+          closeImportModal();
+          renderAll();
+          showToast(`已导入「${newMenu.title}」`);
+        } catch (err) {
+          importError.textContent = err.message || '格式无法识别，请检查后再试。';
+          importError.classList.add('show');
+        }
+      });
+
+      function checkUrlImport() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const payload = params.get('d');
+          if (!payload) return;
+          const b64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+          const bin = atob(b64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const decoded = new TextDecoder().decode(bytes);
+          const newMenu = parseImportedPlaybook(decoded);
+          const duplicate = state.menus.find(m => m.title === newMenu.title && m.steps.length === newMenu.steps.length);
+          if (duplicate) {
+            state.currentMenuId = duplicate.id;
+          } else {
+            state.menus.unshift(newMenu);
+            state.currentMenuId = newMenu.id;
+          }
+          saveState();
+          showToast(`已从链接载入「${newMenu.title}」`);
+        } catch (e) {}
+      }
+
+      loadState();
+      checkUrlImport();
+      renderAll();
+      setInterval(tickTimers, 1000);
+    })();
+  </script>
+</body>
+</html>

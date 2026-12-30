@@ -1,0 +1,10 @@
+{
+  "name": "厨房出菜手账",
+  "short_name": "出菜手账",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F8F5F0",
+  "theme_color": "#F8F5F0",
+  "icons": []
+}
