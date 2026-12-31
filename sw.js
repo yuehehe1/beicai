@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kitchen-playbook-v1.3';
+const CACHE_NAME = 'kitchen-playbook-v1.0';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -31,12 +31,6 @@ self.addEventListener('activate', event => {
   );
 });
 
-self.addEventListener('message', event => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
-  }
-});
-
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -48,7 +42,7 @@ self.addEventListener('fetch', event => {
   event.respondWith(
     caches.match(req).then(cached => {
       if (cached) return cached;
-      return fetch(new Request(req, { cache: 'no-cache' })).then(resp => {
+      return fetch(req).then(resp => {
         if (resp && resp.ok && resp.type === 'basic') {
           const clone = resp.clone();
           caches.open(CACHE_NAME).then(cache => cache.put(req, clone)).catch(() => {});

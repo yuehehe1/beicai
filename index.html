@@ -91,14 +91,12 @@
 
     @media (display-mode: standalone), (display-mode: fullscreen) {
       html, body, #app {
-        width: 100vw;
         height: 100vh;
       }
     }
     html.is-standalone,
     html.is-standalone body,
     html.is-standalone #app {
-      width: 100vw;
       height: 100vh;
     }
 
@@ -1216,7 +1214,7 @@
               <path d="M4 6l4 4 4-4"/>
             </svg>
           </button>
-          <button class="version-btn" id="versionBtn" type="button" title="单击归位界面 · 双击强制更新缓存">v1.3</button>
+          <button class="version-btn" id="versionBtn" type="button" title="单击归位界面 · 双击强制更新缓存">v1.0</button>
         </div>
 
         <div class="topbar-actions">
@@ -1297,6 +1295,9 @@
     </main>
   </div>
 
+  <!-- Quiet Floating Active Background Timers -->
+  <div class="active-timers-bar" id="activeTimersBar"></div>
+
   <!-- Import Modal -->
   <div class="modal-backdrop" id="importModal">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
@@ -1325,7 +1326,7 @@
 
   <script>
     (() => {
-      const APP_VERSION = 'v1.3';
+      const APP_VERSION = 'v1.0';
       const STORAGE_KEY = 'kitchen_playbook_v3';
 
       /* =========================================================
@@ -1384,38 +1385,18 @@
       let swReloading = false;
 
       if ('serviceWorker' in navigator) {
-        let hadController = Boolean(navigator.serviceWorker.controller);
+        const hadController = Boolean(navigator.serviceWorker.controller);
 
         navigator.serviceWorker.addEventListener('controllerchange', () => {
-          if (!hadController) {
-            hadController = true;
-            return;
-          }
-          if (swReloading) return;
+          if (!hadController || swReloading) return;
           swReloading = true;
           window.location.reload();
         });
-
-        const checkWaiting = reg => {
-          if (reg && reg.waiting) {
-            reg.waiting.postMessage({ type: 'SKIP_WAITING' });
-          }
-        };
 
         window.addEventListener('load', () => {
           navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
             .then(reg => {
               swRegistration = reg;
-              checkWaiting(reg);
-              reg.addEventListener('updatefound', () => {
-                const installing = reg.installing;
-                if (!installing) return;
-                installing.addEventListener('statechange', () => {
-                  if (installing.state === 'installed' && navigator.serviceWorker.controller) {
-                    checkWaiting(reg);
-                  }
-                });
-              });
               reg.update().catch(() => {});
             })
             .catch(() => {});
@@ -1425,7 +1406,7 @@
           if (document.visibilityState === 'visible') {
             checkAndHealViewport();
             if (swRegistration) {
-              swRegistration.update().then(() => checkWaiting(swRegistration)).catch(() => {});
+              swRegistration.update().catch(() => {});
             }
           }
         });
@@ -1834,7 +1815,32 @@
       }
 
       function renderActiveTimers() {
-        // Inline timers only — no top floating bar
+        const bar = document.getElementById('activeTimersBar');
+        if (activeTimers.length === 0) {
+          bar.innerHTML = '';
+          return;
+        }
+        const now = Date.now();
+        bar.innerHTML = activeTimers.map(t => {
+          const remain = t.paused ? t.remainingSec : (t.endAt - now) / 1000;
+          const isDone = remain <= 0;
+          return `
+            <div class="timer-chip ${isDone ? 'done' : ''} ${t.paused ? 'paused' : ''}">
+              <span class="pulse-dot"></span>
+              <span>${escapeHtml(t.label)}</span>
+              <span class="timer-chip-time">${isDone ? '已到点' : formatCountdown(remain)}</span>
+              ${!isDone ? `<button class="timer-chip-btn" type="button" data-pause-timer="${escapeHtml(t.id)}" aria-label="${t.paused ? '继续' : '暂停'}">${t.paused ? '▶' : '⏸'}</button>` : ''}
+              <button class="timer-chip-btn" type="button" data-close-timer="${escapeHtml(t.id)}" aria-label="关闭提醒">×</button>
+            </div>
+          `;
+        }).join('');
+
+        bar.querySelectorAll('[data-pause-timer]').forEach(btn => {
+          btn.addEventListener('click', () => togglePauseTimer(btn.getAttribute('data-pause-timer')));
+        });
+        bar.querySelectorAll('[data-close-timer]').forEach(btn => {
+          btn.addEventListener('click', () => removeTimer(btn.getAttribute('data-close-timer')));
+        });
       }
 
       /* =========================================================
@@ -2206,7 +2212,7 @@
           Object.keys(maxHeightByWidth).forEach(k => delete maxHeightByWidth[k]);
           reflowAppShell();
           showToast('界面已归位');
-        }, 420);
+        }, 280);
       });
 
       /* =========================================================
@@ -2424,7 +2430,7 @@
             return;
           }
 
-          const clean = line.replace(/^(?:[-*•]+\s*|\d+\.\s+)/, '').trim();
+          const clean = line.replace(/^[-*•\d.\s]+/, '').trim();
           if (!clean) return;
 
           if (mode === 'prep') {
