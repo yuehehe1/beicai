@@ -85,25 +85,27 @@
       overscroll-behavior: none;
       background-color: var(--bg);
       padding-top: var(--safe-top);
-      padding-left: env(safe-area-inset-left, 0px);
-      padding-right: env(safe-area-inset-right, 0px);
+      padding-left: 0;
+      padding-right: 0;
     }
 
     @media (display-mode: standalone), (display-mode: fullscreen) {
       html, body, #app {
+        width: 100vw;
         height: 100vh;
       }
     }
     html.is-standalone,
     html.is-standalone body,
     html.is-standalone #app {
+      width: 100vw;
       height: 100vh;
     }
 
     /* Fixed Top Bar inside #app */
     .topbar-wrap {
       flex-shrink: 0;
-      padding: 12px 20px 10px;
+      padding: 12px calc(16px + env(safe-area-inset-right, 0px)) 10px calc(16px + env(safe-area-inset-left, 0px));
       background: rgba(248, 245, 240, 0.92);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
@@ -298,10 +300,10 @@
     /* Inner Screen Landscape (951x669pt) & Wide Tablets: Full-Bleed 2-Column Cookbook Spread */
     @media (min-width: 780px) {
       .topbar-wrap {
-        padding: 12px 26px 10px;
+        padding: 12px calc(22px + env(safe-area-inset-right, 0px)) 10px calc(22px + env(safe-area-inset-left, 0px));
       }
       .scroll-y {
-        padding: 20px 26px calc(36px + var(--safe-bottom));
+        padding: 18px 22px calc(36px + var(--safe-bottom));
       }
       .workspace-grid {
         grid-template-columns: minmax(0, 1.22fr) minmax(0, 0.92fr);
@@ -1175,7 +1177,7 @@
     /* Outer Screen Compact Portrait (466x678pt) */
     @media (max-width: 520px) {
       .topbar-wrap {
-        padding: 10px 14px 8px;
+        padding: 10px calc(14px + env(safe-area-inset-right, 0px)) 8px calc(14px + env(safe-area-inset-left, 0px));
       }
       .scroll-y {
         padding: 14px 14px calc(36px + var(--safe-bottom));
@@ -1209,12 +1211,12 @@
       <div class="topbar">
         <div class="topbar-left">
           <button class="menu-picker-btn" id="menuPickerBtn" type="button" aria-label="切换菜单">
-            <span class="menu-title-text" id="menuTitle">四菜早午餐脚本</span>
+            <span class="menu-title-text" id="menuTitle">两菜精准出菜脚本</span>
             <svg class="menu-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M4 6l4 4 4-4"/>
             </svg>
           </button>
-          <button class="version-btn" id="versionBtn" type="button" title="单击归位界面 · 双击强制更新缓存">v1.0</button>
+          <button class="version-btn" id="versionBtn" type="button" title="单击归位界面 · 双击强制更新缓存">v1.4</button>
         </div>
 
         <div class="topbar-actions">
@@ -1295,9 +1297,6 @@
     </main>
   </div>
 
-  <!-- Quiet Floating Active Background Timers -->
-  <div class="active-timers-bar" id="activeTimersBar"></div>
-
   <!-- Import Modal -->
   <div class="modal-backdrop" id="importModal">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
@@ -1326,8 +1325,8 @@
 
   <script>
     (() => {
-      const APP_VERSION = 'v1.0';
-      const STORAGE_KEY = 'kitchen_playbook_v3';
+      const APP_VERSION = 'v1.4';
+      const STORAGE_KEY = 'kitchen_playbook_v4';
 
       /* =========================================================
        * 1. iPhone Duo Standalone Mode & Viewport Self-Healing
@@ -1385,18 +1384,38 @@
       let swReloading = false;
 
       if ('serviceWorker' in navigator) {
-        const hadController = Boolean(navigator.serviceWorker.controller);
+        let hadController = Boolean(navigator.serviceWorker.controller);
 
         navigator.serviceWorker.addEventListener('controllerchange', () => {
-          if (!hadController || swReloading) return;
+          if (!hadController) {
+            hadController = true;
+            return;
+          }
+          if (swReloading) return;
           swReloading = true;
           window.location.reload();
         });
+
+        const checkWaiting = reg => {
+          if (reg && reg.waiting) {
+            reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+          }
+        };
 
         window.addEventListener('load', () => {
           navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
             .then(reg => {
               swRegistration = reg;
+              checkWaiting(reg);
+              reg.addEventListener('updatefound', () => {
+                const installing = reg.installing;
+                if (!installing) return;
+                installing.addEventListener('statechange', () => {
+                  if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+                    checkWaiting(reg);
+                  }
+                });
+              });
               reg.update().catch(() => {});
             })
             .catch(() => {});
@@ -1406,7 +1425,7 @@
           if (document.visibilityState === 'visible') {
             checkAndHealViewport();
             if (swRegistration) {
-              swRegistration.update().catch(() => {});
+              swRegistration.update().then(() => checkWaiting(swRegistration)).catch(() => {});
             }
           }
         });
@@ -1417,153 +1436,136 @@
        * ========================================================= */
       const DEFAULT_MENUS = [
         {
-          id: 'default-dec31-four-dish',
-          title: '四菜早午餐脚本',
-          dishes: '蔓越莓黑芝麻贝果 · 现做炝合愣子 · 山西胡芹豆豆 · 麻婆豆腐',
+          id: 'default-dec31-two-dish',
+          title: '两菜精准出菜脚本',
+          dishes: '山西特色胡芹豆豆 · 麻婆豆腐',
           targetTime: '10:00',
           prep: [
             {
               id: 'p0',
               dish: '山西特色胡芹豆豆',
               title: '提前一晚清水泡发黄豆',
-              detail: '黄豆淘洗干净，加足量清水提前一晚浸泡至完全泡发饱满（至少 8 小时），次日早上沥干即可上锅蒸。',
+              detail: '黄豆淘洗干净，加足量清水提前一晚浸泡至少 8 小时至完全泡发饱满。',
               done: false
             },
             {
               id: 'p1',
               dish: '山西特色胡芹豆豆',
-              title: '胡芹洗净并彻底控干水分',
-              detail: '提前洗好甩干或晾干表面水分，装保鲜袋放冰箱冷藏，第二天早上直接切段，省去手忙脚乱控水。',
+              title: '洗净胡芹并彻底控干水分',
+              detail: '提前洗净甩干晾透，装保鲜袋冷藏（表面无明水才不会粘坨）。',
               done: false
             },
             {
               id: 'p2',
               dish: '麻婆豆腐',
-              title: '绞碎豆瓣豆豉，现焙花椒面',
-              detail: '郫县豆瓣酱与豆豉提前用拉蒜器绞碎；花椒粒干锅小火焙香捣成花椒面密封；若用冷冻肉末，记得提前一晚转冷藏解冻。',
-              done: false
-            },
-            {
-              id: 'p3',
-              dish: '蔓越莓黑芝麻贝果',
-              title: '冷藏冰水并备好贝果干料',
-              detail: '提前冷藏 180g 冰水与少量出炉刷面用的冰牛奶，称好 320g 高筋粉，切碎 40g 蔓越莓干，顺手剪好 6 张油纸。',
+              title: '解冻冷冻肉末（如用冻肉）',
+              detail: '若使用冷冻猪肉末，提前一晚移入冷藏室自然解冻。',
               done: false
             }
           ],
           steps: [
             {
               id: 's1',
-              offsetMin: -170,
-              durationMin: 8,
-              dish: '现做合愣子',
-              title: '土豆打泥挤汁，静置沉淀淀粉',
-              detail: '土豆去皮切块，加少量清水用机器打成细腻土豆糊，倒进纱布袋用力挤干土豆渣。\n挤出的土豆水静置沉淀 30 分钟，让盆底沉淀出白淀粉。',
-              timerLabel: '土豆水沉淀'
+              offsetMin: -60,
+              durationMin: 5,
+              dish: '麻婆豆腐',
+              title: '绞碎豆瓣豆豉，现焙花椒面',
+              detail: '郫县豆瓣酱与豆豉用拉蒜器绞碎（约 2 分钟）；干锅小火焙香花椒粒并捣成花椒面密封备用（约 3 分钟）。如前一晚已做好直接点下一步。',
+              timerLabel: '绞酱焙花椒'
             },
             {
               id: 's2',
-              offsetMin: -162,
-              durationMin: 20,
-              dish: '蔓越莓黑芝麻贝果（6个）',
-              title: '揉主面团加料，分 6 份冷藏松弛',
-              detail: '320g 高筋粉、180g 冰水、8g 糖、3g 低糖干酵母、5g 盐用和面机揉至光滑出薄膜；加入 10g 熟黑芝麻和 40g 蔓越莓干碎低速揉匀。\n均分 6 份滚圆，进冰箱冷藏松弛 30 分钟。',
-              timerLabel: '贝果冷藏松弛'
+              offsetMin: -55,
+              durationMin: 6,
+              dish: '麻婆豆腐',
+              title: '切葱姜蒜、切嫩豆腐、调淀粉水',
+              detail: '切葱花、姜末、蒜末（约 3 分钟）；500g 嫩豆腐切均匀小块不焯水（约 2 分钟）；土豆淀粉加清水调匀备用（约 1 分钟）。',
+              timerLabel: '麻婆豆腐备料'
             },
             {
               id: 's3',
-              offsetMin: -142,
-              durationMin: 10,
-              dish: '炝合愣子 · 胡芹豆豆',
-              title: '热水泡花椒大料水，切好胡芹',
-              detail: '用热水泡上一碗花椒大料水备用；取出提前洗净控干的胡芹切成段（若前一晚未洗，趁现在洗净控干）。',
-              timerLabel: ''
+              offsetMin: -49,
+              durationMin: 5,
+              dish: '山西特色胡芹豆豆',
+              title: '切胡芹、沥干黄豆并拌好',
+              detail: '泡发黄豆彻底沥干水分，胡芹切小段，按自家习惯拌好干粉或油盐备用。',
+              timerLabel: '拌胡芹豆豆'
             },
             {
               id: 's4',
-              offsetMin: -132,
-              durationMin: 25,
-              dish: '现做合愣子 · 顺手切配',
-              title: '挤合愣子上锅蒸，趁蒸锅切齐配菜',
-              detail: '轻倒沉淀盆上层清液，用盆底白淀粉拌土豆渣与盐（偏湿补少量淀粉），虎口挤丸子排在湿笼布上，水开上锅蒸 15 分钟。\n**趁蒸的空档**，顺手切齐麻婆豆腐与炝合愣子要用的葱姜蒜、青红线椒、香菜，以及 500g 嫩豆腐（不焯水）。',
-              timerLabel: '蒸合愣子'
+              offsetMin: -44,
+              durationMin: 6,
+              dish: '山西特色胡芹豆豆',
+              title: '蒸锅坐水烧开',
+              detail: '蒸锅加足量水开大火烧至上大汽，约 6 分钟，水彻底沸腾再上笼。',
+              timerLabel: '蒸锅烧水'
             },
             {
               id: 's5',
-              offsetMin: -107,
+              offsetMin: -38,
               durationMin: 15,
-              dish: '合愣子 · 贝果',
-              title: '合愣子出锅晾凉，贝果整形入发酵',
-              detail: '蒸好的合愣子出锅摊开晾着备用；取出松弛好的贝果面团，擀开卷成长条、接口捏紧垫油纸，放 35°C 环境发酵 30 分钟。',
-              timerLabel: '贝果发酵'
+              dish: '山西特色胡芹豆豆',
+              title: '大火上锅蒸胡芹豆豆',
+              detail: '水开后上笼铺平，盖盖蒸 15 分钟至黄豆软糯、胡芹断生（如习惯黄豆单独先蒸可酌情延长时间）。',
+              timerLabel: '蒸胡芹豆豆'
             },
             {
               id: 's6',
-              offsetMin: -92,
-              durationMin: 30,
-              dish: '山西特色胡芹豆豆 · 预热',
-              title: '趁蒸锅余热做胡芹豆豆，提前预热烤箱',
-              detail: '趁蒸锅尚有余热，蒸熟并做好山西特色胡芹豆豆。\n约 20 分钟后（08:48 左右）提前预热烤箱上下火 **195°C**，同时烧一锅煮贝果的清水。',
-              timerLabel: '胡芹豆豆 · 预热'
+              offsetMin: -23,
+              durationMin: 4,
+              dish: '山西特色胡芹豆豆',
+              title: '出锅拌料装盘保温',
+              detail: '开盖散掉表面水汽，趁热淋油泼料或拌蒜汁调味，装盘盖好保温。',
+              timerLabel: '胡芹豆豆调味'
             },
             {
               id: 's7',
-              offsetMin: -62,
-              durationMin: 30,
-              dish: '蔓越莓黑芝麻贝果',
-              title: '微沸水煮贝果，195°C 烤 25 分钟',
-              detail: '水微沸不翻滚时下贝果，每面煮 20 秒捞出沥干；立刻送入烤箱上下火 195°C 烘烤 25 分钟。\n出炉趁热在表面刷一层冰牛奶，放晾网上自然降温。',
-              timerLabel: '贝果烘烤'
+              offsetMin: -19,
+              durationMin: 3,
+              dish: '麻婆豆腐',
+              title: '煸炒肉末并加老抽上色',
+              detail: '热锅少油下肉末中火炒散逼出油气，加少许老抽翻炒上色后盛出备用，约 3 分钟。',
+              timerLabel: '炒肉末'
             },
             {
               id: 's8',
-              offsetMin: -32,
-              durationMin: 22,
-              dish: '麻婆豆腐 · 炝合愣子',
-              title: '先炒麻婆豆腐，刷锅快炒炝合愣子收工',
-              detail: '**麻婆豆腐（约 15 分钟）**：肉末炒散加老抽上色盛出 → 冷锅底油小火炒绞碎豆瓣豆豉与细辣椒面 → 加水齐平豆腐、调味煮开，下嫩豆腐敞盖煮 5 分钟（只晃锅不铲）→ 土豆淀粉少量多次勾芡至水油分离 → 装碗撒现焙花椒面和葱花。\n**炝合愣子（约 5 分钟）**：刷锅爆香葱蒜干辣椒 → 小火炒辣椒面 → 沿锅边烹陈醋炝锅 → 倒入花椒大料水与合愣子调味勾芡 → 拌入青红线椒、蒜末、香菜并撒芝麻，全部热腾腾上桌。',
-              timerLabel: '收尾炒菜'
+              offsetMin: -16,
+              durationMin: 3,
+              dish: '麻婆豆腐',
+              title: '冷锅底油小火炒酱与辣椒面',
+              detail: '锅留底油转小火，下绞碎的豆瓣豆豉慢炒出红油香味，再下细辣椒面炒香不糊锅，约 3 分钟。',
+              timerLabel: '小火炒酱'
+            },
+            {
+              id: 's9',
+              offsetMin: -13,
+              durationMin: 3,
+              dish: '麻婆豆腐',
+              title: '加水调味煮开，轻滑入嫩豆腐',
+              detail: '倒入足量清水（齐平豆腐），加基础调味煮沸，沿锅边轻滑入嫩豆腐块并倒入炒好的肉末，约 3 分钟。',
+              timerLabel: '下豆腐煮开'
+            },
+            {
+              id: 's10',
+              offsetMin: -10,
+              durationMin: 5,
+              dish: '麻婆豆腐',
+              title: '敞盖中火煮 5 分钟（只晃锅不铲）',
+              detail: '全程不盖盖、不用锅铲翻动，只轻晃锅身防粘底，敞盖煮 5 分钟让豆腐吸足汤汁。',
+              timerLabel: '煮麻婆豆腐'
+            },
+            {
+              id: 's11',
+              offsetMin: -5,
+              durationMin: 3,
+              dish: '麻婆豆腐',
+              title: '分次勾芡，装碗撒花椒面收工',
+              detail: '土豆淀粉水少量多次淋入，轻晃锅身推匀至亮油、水油分离；关火装碗，表面撒现焙花椒面和葱花，09:58 两道菜热腾腾上桌。',
+              timerLabel: '勾芡收工'
             }
           ],
           completedStepIds: [],
           activeStepId: 's1'
-        },
-        {
-          id: 'sample-weekend-bagel',
-          title: '隔夜冷发种子贝果（示例）',
-          dishes: '鲁邦种/波兰种种子贝果（6个）',
-          targetTime: '09:30',
-          prep: [
-            {
-              id: 'wp1',
-              dish: '种子贝果',
-              title: '前一晚揉面整形并 3°C 冷藏过夜',
-              detail: '出缸面温控制在 24°C 以内，冷藏松弛 15 分钟后整形，24°C 放 15 分钟，转入 3°C 冰箱冷藏发酵 8–12 小时。',
-              done: false
-            }
-          ],
-          steps: [
-            {
-              id: 'ws1',
-              offsetMin: -50,
-              durationMin: 20,
-              dish: '种子贝果',
-              title: '取出回温，预热烤箱与煮贝果水',
-              detail: '从冰箱取出贝果常温回温 20 分钟；同时预热烤箱上火 230°C / 下火 185°C，准备清水煮锅。',
-              timerLabel: '贝果回温'
-            },
-            {
-              id: 'ws2',
-              offsetMin: -30,
-              durationMin: 22,
-              dish: '种子贝果',
-              title: '清水两面各煮 20 秒，入炉烤 16 分钟',
-              detail: '微沸清水两面各煮 20 秒捞出沥干，入炉喷 3 秒蒸汽，230/185°C 烘烤 16 分钟；出炉趁热刷冰牛奶。',
-              timerLabel: '种子贝果烘烤'
-            }
-          ],
-          completedStepIds: [],
-          activeStepId: 'ws1'
         }
       ];
 
@@ -1815,32 +1817,7 @@
       }
 
       function renderActiveTimers() {
-        const bar = document.getElementById('activeTimersBar');
-        if (activeTimers.length === 0) {
-          bar.innerHTML = '';
-          return;
-        }
-        const now = Date.now();
-        bar.innerHTML = activeTimers.map(t => {
-          const remain = t.paused ? t.remainingSec : (t.endAt - now) / 1000;
-          const isDone = remain <= 0;
-          return `
-            <div class="timer-chip ${isDone ? 'done' : ''} ${t.paused ? 'paused' : ''}">
-              <span class="pulse-dot"></span>
-              <span>${escapeHtml(t.label)}</span>
-              <span class="timer-chip-time">${isDone ? '已到点' : formatCountdown(remain)}</span>
-              ${!isDone ? `<button class="timer-chip-btn" type="button" data-pause-timer="${escapeHtml(t.id)}" aria-label="${t.paused ? '继续' : '暂停'}">${t.paused ? '▶' : '⏸'}</button>` : ''}
-              <button class="timer-chip-btn" type="button" data-close-timer="${escapeHtml(t.id)}" aria-label="关闭提醒">×</button>
-            </div>
-          `;
-        }).join('');
-
-        bar.querySelectorAll('[data-pause-timer]').forEach(btn => {
-          btn.addEventListener('click', () => togglePauseTimer(btn.getAttribute('data-pause-timer')));
-        });
-        bar.querySelectorAll('[data-close-timer]').forEach(btn => {
-          btn.addEventListener('click', () => removeTimer(btn.getAttribute('data-close-timer')));
-        });
+        // Inline timers only — no top floating bar
       }
 
       /* =========================================================
@@ -2212,7 +2189,7 @@
           Object.keys(maxHeightByWidth).forEach(k => delete maxHeightByWidth[k]);
           reflowAppShell();
           showToast('界面已归位');
-        }, 280);
+        }, 420);
       });
 
       /* =========================================================
@@ -2430,7 +2407,7 @@
             return;
           }
 
-          const clean = line.replace(/^[-*•\d.\s]+/, '').trim();
+          const clean = line.replace(/^(?:[-*•]+\s*|\d+\.\s+)/, '').trim();
           if (!clean) return;
 
           if (mode === 'prep') {
